@@ -114,6 +114,21 @@ def delete_slide(prs, idx):
     sldIdLst.remove(sid)
 
 
+def dup_slide(prs, src):
+    """Копия слайда (только фигуры и фон) в конец презентации."""
+    new = prs.slides.add_slide(src.slide_layout)
+    for sh in list(new.shapes):
+        sh._element.getparent().remove(sh._element)
+    bg = src._element.cSld.bg
+    if bg is not None:
+        new._element.cSld.insert(0, copy.deepcopy(bg))
+    tree = new.shapes._spTree
+    for el in src.shapes._spTree.iterchildren():
+        if el.tag.split('}')[-1] in ('sp', 'pic', 'grpSp', 'cxnSp', 'graphicFrame'):
+            tree.append(copy.deepcopy(el))
+    return new
+
+
 def build(spec, out_dir):
     prs = Presentation(TEMPLATE)
     s1, s2, s3, s4, s5, s6 = prs.slides
@@ -218,14 +233,19 @@ def build(spec, out_dir):
             el = shape(s4, sid)._element
             tree.remove(el); tree.append(el)
 
-    # --- 6. Галерея (2 фото)
+    # --- 6. Галерея: по 2 фото на слайд; 4–6 фото → 2–3 слайда
     gal = ph.get('gallery', [])
+    gf = fc.get('gallery', [])
     drop = [] if zk else [3]
     if not plans:
         drop = [4] + drop
-    if len(gal) >= 2:
-        put_in_frame(s6, 136, gal[0])
-        put_in_frame(s6, 137, gal[1])
+    pairs = [gal[i:i + 2] for i in range(0, len(gal) - 1, 2)]
+    if pairs:
+        slides = [s6] + [dup_slide(prs, s6) for _ in pairs[1:]]
+        for k, (sl, pair) in enumerate(zip(slides, pairs)):
+            for j, (sid, path) in enumerate(zip((136, 137), pair)):
+                f = gf[2 * k + j] if 2 * k + j < len(gf) else 0.5
+                put_in_frame(sl, sid, path, f)
     else:
         drop = [5] + drop
     for i in sorted(drop, reverse=True):
