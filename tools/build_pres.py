@@ -207,7 +207,15 @@ def build(spec, out_dir):
         set_text(s5, 123, plans.get('title', 'План помещения'))
         set_text(s5, 124, plans.get('area', spec['area']))
         set_text(s5, 125, plans.get('label', 'План этажа'))
-        for sid, key in ((126, 'left'), (127, 'right')):
+        if plans.get('single'):  # один план на всю ширину слайда
+            a, b = shape(s5, 126), shape(s5, 127)
+            l, t = a.left, b.top
+            w, h = b.left + b.width - l, b.height
+            src = compose(plans['single'], w / h, os.path.join(out_dir, '_plan_single.png'), pad=0.03)
+            add_photo(s5, src, l, t, w, h)
+            for sid in (126, 127, 125):
+                remove(s5, sid)
+        for sid, key in (() if plans.get('single') else ((126, 'left'), (127, 'right'))):
             fr = shape(s5, sid)
             src = compose(plans[key], fr.width / fr.height,
                           os.path.join(out_dir, f'_plan_{key}.png'))
