@@ -37,28 +37,29 @@ class Plan:
         self.under.append(f'<polygon points="{_pts(pts)}" fill="url(#h)" stroke="{INK}" '
                           f'stroke-width="{stroke * self.u}" stroke-linejoin="round"/>')
 
-    def room(self, pts, area=None, num=None, label=None, mop=False, at=None, size='m'):
+    def room(self, pts, area=None, num=None, label=None, mop=False, at=None, size='m', fill=None, color=None):
         u = self.u
-        self.body.append(f'<polygon points="{_pts(pts)}" fill="{COOL if mop else WARM}" '
+        self.body.append(f'<polygon points="{_pts(pts)}" fill="{fill or (COOL if mop else WARM)}" '
                          f'stroke="{INK}" stroke-width="{1.2 * u}" stroke-linejoin="round"/>')
         if at is None:
             xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
             at = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
         cx, cy = at
+        ink = color or INK
         R = {'s': 13, 'm': 19, 'l': 30}[size] * u
         fs_area = {'s': 12, 'm': 17, 'l': 22}[size] * u
         if num:
-            self.over.append(f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="none" stroke="{INK}" stroke-width="{1.3 * u}"/>')
-            self.over.append(f'<text x="{cx}" y="{cy + R * 0.36}" {F} font-size="{R}" fill="{INK}" '
+            self.over.append(f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="none" stroke="{ink}" stroke-width="{1.3 * u}"/>')
+            self.over.append(f'<text x="{cx}" y="{cy + R * 0.36}" {F} font-size="{R}" fill="{ink}" '
                              f'text-anchor="middle">{num}</text>')
             cy += R + fs_area * 1.15
         if label:
             self.over.append(f'<text x="{cx}" y="{cy + (0 if num else fs_area * 0.36)}" {F} font-weight="600" '
-                             f'font-size="{fs_area * 0.85}" fill="{INK}" text-anchor="middle">{label}</text>')
+                             f'font-size="{fs_area * 0.85}" fill="{ink}" text-anchor="middle">{label}</text>')
             cy += fs_area * 1.2
         if area:
             self.over.append(f'<text x="{cx}" y="{cy + (0 if (num or label) else fs_area * 0.36)}" {F} '
-                             f'font-size="{fs_area}" fill="{INK}" text-anchor="middle">{area}</text>')
+                             f'font-size="{fs_area}" fill="{ink}" text-anchor="middle">{area}</text>')
 
     def rect(self, x, y, w, h, fill='url(#h)', sw=1.0):
         self.over.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{INK}" '
